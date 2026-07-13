@@ -1,0 +1,42 @@
+groups:
+  - name: devopsx-alerts
+    rules:
+      # Alert if an instance is down for more than 2 minutes
+      - alert: InstanceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} is down"
+          description: "Target {{ $labels.instance }} has been unreachable for more than 2 minutes."
+
+      # Alert if CPU usage is high (> 85%)
+      - alert: HighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU load detected on {{ $labels.instance }}"
+          description: "CPU utilization is currently at {{ $value | printf \"%.2f\" }}%."
+
+      # Alert if memory usage is critically low (< 10% free)
+      - alert: LowMemory
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low memory available on {{ $labels.instance }}"
+          description: "Only {{ $value | printf \"%.2f\" }}% of memory remains free."
+
+      # Alert if Kubernetes pods restart frequently
+      - alert: PodFrequentRestarts
+        expr: rate(kube_pod_container_status_restarts_total[5m]) * 60 > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kubernetes pod is restarting frequently"
+          description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has restarted {{ $value }} times per minute."

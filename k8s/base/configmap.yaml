@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devopsx-config
+  namespace: devopsx
+data:
+  PORT: "5000"
+  NODE_ENV: "production"
+  MONGO_HOST: "mongo-service"
+  MONGO_PORT: "27017"
+  MONGO_DB: "devopsx"
+  MONGO_USER: "admin"
+  # Formatted Mongo connection URI using dynamic interpolation inside the pod
+  MONGO_URI_FORMAT: "mongodb://admin:<password>@mongo-service:27017/devopsx?authSource=admin"

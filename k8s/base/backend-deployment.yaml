@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devopsx-backend
+  namespace: devopsx
+  labels:
+    app: devopsx-backend
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: devopsx-backend
+  template:
+    metadata:
+      labels:
+        app: devopsx-backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: backend
+          image: mycompany/devopsx-backend:latest  # Tag replaced dynamically by Jenkins Pipeline
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+              name: http
+          env:
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: devopsx-config
+                  key: PORT
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: devopsx-config
+                  key: NODE_ENV
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: devopsx-secrets
+                  key: JWT_SECRET
+            - name: MONGO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: devopsx-secrets
+                  key: MONGO_ROOT_PASSWORD
+            - name: MONGO_URI
+              value: "mongodb://admin:$(MONGO_PASSWORD)@mongo-service:27017/devopsx?authSource=admin"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false # Node may require writing to tmp/cache directories
+            capabilities:
+              drop:
+                - ALL
